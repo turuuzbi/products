@@ -7,6 +7,7 @@ import { useState } from "react";
 const Page = () => {
   const [products, setProducts] = useState([]);
   const [productsCart, setProductsCart] = useState([]);
+  const [productPrice, setProductPrice] = useState(0);
   const [productData, setProductData] = useState({
     productName: "",
     productPrice: "",
@@ -35,14 +36,43 @@ const Page = () => {
     setProducts(byeProduct);
   };
 
-  const productToCart = (productId) => {
-    const cartProduct = products.filter((product) => product.id === productId);
-    if (cartProduct.length > 0) {
-      setProductsCart([...productsCart, cartProduct[0]]);
-    }
+  const productToCart = (product) => {
+    if (product.productStock <= 0) return;
+    const newCartProduct = {
+      ...product,
+      count: 1,
+    };
+    setProductsCart((prev) => {
+      const existingProduct = prev.find(
+        (prevProduct) => prevProduct.id === newCartProduct.id
+      );
+      if (existingProduct) {
+        return prev.map((prevProduct) => {
+          return prevProduct.id === newCartProduct.id
+            ? { ...prevProduct, count: prevProduct.count + 1 }
+            : prevProduct;
+        });
+      } else {
+        return [...prev, newCartProduct];
+      }
+    });
+    setProducts((prev) => {
+      const existingProduct = prev.find(
+        (prevProduct) => prevProduct.id === newCartProduct.id
+      );
+      if (existingProduct) {
+        return prev.map((prevProduct) => {
+          return prevProduct.id === newCartProduct.id
+            ? { ...prevProduct, productStock: prevProduct.productStock - 1 }
+            : prevProduct;
+        });
+      } else {
+        return [...prev, newCartProduct];
+      }
+    });
   };
 
-  console.log(products);
+  const totalPriceHandler = () => {};
 
   return (
     <div>
@@ -99,7 +129,7 @@ const Page = () => {
                 </div>
                 <Button
                   className="bg-green-600"
-                  onClick={() => productToCart(product.id)}
+                  onClick={() => productToCart(product)}
                 >
                   Add To Cart
                 </Button>
@@ -109,14 +139,25 @@ const Page = () => {
         </div>
         <div>
           Cart
-          {productsCart.map((product, index) => {
-            return (
-              <div key={index}>
-                <div>{product.productName}</div>
-                <div>{product.productPrice}</div>
-              </div>
-            );
-          })}
+          <div className="border border-white p-5 w-100">
+            {productsCart.map((product, index) => {
+              return (
+                <div key={index} className="flex justify-between">
+                  <div>
+                    <div>{product.productName}</div>
+                    <div>${product.productPrice} each</div>
+                  </div>
+                  <div className="flex items-center gap-5">
+                    <Input type="number" value={product.count}></Input>
+                    <div>${product.productPrice * product.count}</div>
+                  </div>
+                </div>
+              );
+            })}
+            <div className="font-bold border-t border-white pt-3 mt-5">
+              Total:
+            </div>
+          </div>
         </div>
       </div>
     </div>
